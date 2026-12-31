@@ -5,11 +5,17 @@ ROOT=pathlib.Path(__file__).resolve().parent.parent
 rows=json.loads((ROOT/'data/freebies.json').read_text())
 REMOVED={'pulsz','winera','sweepspot','blonderabbit','growroll','spinbazz'}
 rows=[r for r in rows if r.get('status') not in ('excluded-signup','example') and not any(x in (r.get('casino','')+r.get('url','')).lower() for x in REMOVED)]
-SIGNUP={'Stake.com':'https://stake.com/?c=SELFMADE','Stake.us':'https://www.stake.us/?c=selfmade','Shuffle':'https://shuffle.com/?r=selfmade','Shuffle.us':'https://shuffle.us/?r=selfmade','Rainbet':'https://rainbet.com/?r=smkr','Rainbet.us':'https://rainbet.us/?r=selfmade','MyPrize':'https://myprize.us/invite/Traystrees50','Thrill':'https://thrill.com/?r=selfmade','Goated':'https://goated.com/?r=selfmade','Winna':'https://winna.com/?bonus-center=true&SELFMADE','Qzino':'https://qzino.ai/?r=SELFMADE','Degen':'https://degen.com/r/selfmade','CrownCoins Casino':'https://crowncoinscasino.com/?utm_campaign=856db775-8290-42d7-93b4-76ddc67ddf4b&utm_source=friends','LoneStar':'https://www.lonestarcasino.com/refer/869128','Modo':'https://modo.us/?referralCode=Z901K9','Chanced':'https://chanced.com/c/v5a5yh','RealPrize':'https://www.realprize.com/refer/212990','AceBet':'https://acebet.cc/welcome/r/selfmade'}
+SIGNUP={'Stake.com':'https://stake.com/?c=SELFMADE','Stake.us':'https://www.stake.us/?c=selfmade','Shuffle':'https://shuffle.com/?r=selfmade','Shuffle.us':'https://shuffle.us/?r=selfmade','Rainbet.com':'https://rainbet.com/?r=smkr','Rainbet (variant unspecified)':'https://rainbet.com/?r=smkr','Rainbet.us':'https://rainbet.us/?r=selfmade','MyPrize':'https://myprize.us/invite/Traystrees50','Thrill':'https://thrill.com/?r=selfmade','Goated':'https://goated.com/?r=selfmade','Winna':'https://winna.com/?bonus-center=true&SELFMADE','Qzino':'https://qzino.ai/?r=SELFMADE','Degen':'https://degen.com/r/selfmade','CrownCoins Casino':'https://crowncoinscasino.com/?utm_campaign=856db775-8290-42d7-93b4-76ddc67ddf4b&utm_source=friends','LoneStar':'https://www.lonestarcasino.com/refer/869128','Modo':'https://modo.us/?referralCode=Z901K9','Chanced':'https://chanced.com/c/v5a5yh','RealPrize':'https://www.realprize.com/refer/212990','AceBet':'https://acebet.cc/welcome/r/selfmade'}
 LABEL={'verified':('✓ Valid','valid'),'unverified':('⚠ Check','check'),'expired':('✕ Expired','expired')}
 counts=collections.Counter(r['status'] for r in rows)
+def classify(r):
+    if r.get('casino')!='Rainbet': return r['casino']
+    t=(r.get('notes','')+' '+r.get('url','')).lower()
+    if 'rainbet.us' in t or 'sweeps' in t or ' sc' in t: return 'Rainbet.us'
+    if 'rainbet.com' in t or '$' in t: return 'Rainbet.com'
+    return 'Rainbet (variant unspecified)'
 groups=collections.defaultdict(list)
-for r in sorted(rows,key=lambda x:x.get('seen',''),reverse=True): groups[r['casino']].append(r)
+for r in sorted(rows,key=lambda x:x.get('seen',''),reverse=True): groups[classify(r)].append(r)
 def esc(x): return html.escape(str(x or ''),quote=True)
 cards=[]
 for casino in sorted(groups,key=lambda c:-len(groups[c])):
@@ -30,6 +36,6 @@ page=f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="
 <p class="sub">Hub: <a href="https://traystrees50.github.io/smokerz-hub/">smokerz-hub</a> · Discord: <a href="https://discord.gg/UQNa3x7ZUM">discord.gg/UQNa3x7ZUM</a> · Kick: <a href="https://kick.com/traystrees50">kick.com/traystrees50</a></p>
 <div class="stats"><div><b>{len(rows)}</b><br>published</div><div><b>{counts['verified']}</b><br>✓ Valid</div><div><b>{counts['unverified']}</b><br>⚠ Check</div><div><b>{counts['expired']}</b><br>✕ Expired</div><div><b>{len(groups)}</b><br>platforms</div></div>
 <p class="sub">Updated {updated}</p><input id="q" type="search" placeholder="Search platform or code…" oninput="document.querySelectorAll('.card').forEach(c=>c.style.display=c.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none')">
-{''.join(cards)}<footer>Removed brands excluded. Referral links are Traystrees50 / SELFMADE only. No auto-claiming — every claim is manual on the platform site.</footer></main></body></html>'''
+{''.join(cards)}<p class="sub">Rainbet.us: no .us codes currently tracked — sign up: <a href="https://rainbet.us/?r=selfmade">rainbet.us/?r=selfmade</a> · Rainbet.com sign up: <a href="https://rainbet.com/?r=smkr">rainbet.com/?r=smkr</a></p><footer>Removed brands excluded. Referral links are Traystrees50 / SELFMADE only. No auto-claiming — every claim is manual on the platform site.</footer></main></body></html>'''
 (ROOT/'index.html').write_text(page)
 print(f"built {len(rows)} valid={counts['verified']} check={counts['unverified']} expired={counts['expired']} platforms={len(groups)}")
